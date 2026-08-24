@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CallTime — Harbor Run</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root{
+    --paper:#F4F2EC; --card:#FFFFFF; --ink:#23262B; --muted:#6B6F76;
+    --line:#DBD6CB; --accent:#35608D; --danger:#B3402E; --ok:#3E7A4E;
+    --day-ext:#F3DA6B; --day-int:#FFFFFF; --night-int:#A9C2E2; --night-ext:#A5C79F;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--paper); color:var(--ink);
+       font-family:'Barlow',system-ui,sans-serif; font-size:15px; line-height:1.45}
+  .mono{font-family:'IBM Plex Mono',monospace}
+  h1,h2{font-family:'Barlow Semi Condensed',sans-serif; margin:0}
+
+  header{display:flex; align-items:baseline; gap:16px; flex-wrap:wrap;
+         border-bottom:2px solid var(--ink); background:var(--card); padding:14px 22px}
+  header h1{font-size:1.5rem; font-weight:700}
+  header .sub{font-family:'IBM Plex Mono',monospace; font-size:.72rem;
+              letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+  header .spacer{flex:1}
+  button{font-family:'Barlow Semi Condensed',sans-serif; font-weight:600; font-size:.95rem;
+         background:var(--accent); color:#fff; border:none; padding:9px 18px; cursor:pointer}
+  button:hover{filter:brightness(1.1)}
+  button:disabled{background:var(--muted); cursor:wait}
+  button.ghost{background:transparent; color:var(--accent); border:1px solid var(--accent); padding:8px 14px}
+
+  main{display:grid; grid-template-columns:1fr 380px; gap:18px; padding:18px 22px; align-items:start}
+  @media(max-width:960px){main{grid-template-columns:1fr}}
+
+  /* stripboard */
+  #board{display:flex; gap:12px; overflow-x:auto; padding-bottom:8px}
+  .daycol{min-width:210px; flex:0 0 210px; background:var(--card); border:1px solid var(--line)}
+  .daycol.broken{border:2px solid var(--danger)}
+  .dayhead{padding:9px 11px; border-bottom:1px solid var(--line); cursor:pointer}
+  .dayhead:hover{background:var(--paper)}
+  .dayhead .d{font-weight:600}
+  .dayhead .meta{font-family:'IBM Plex Mono',monospace; font-size:.68rem; color:var(--muted)}
+  .dayhead .flag{color:var(--danger); font-size:.7rem; font-weight:600; letter-spacing:.06em}
+  .strips{padding:8px; display:flex; flex-direction:column; gap:6px}
+  .strip{border:1px solid rgba(0,0,0,.25); padding:6px 8px; font-size:.78rem; color:#1c1f24}
+  .strip .sc{font-family:'IBM Plex Mono',monospace; font-weight:500}
+  .strip .cast{color:rgba(20,22,26,.65); font-size:.7rem}
+
+  /* right rail */
+  .panel{background:var(--card); border:1px solid var(--line); margin-bottom:16px}
+  .panel h2{font-size:.78rem; letter-spacing:.12em; text-transform:uppercase;
+            font-family:'IBM Plex Mono',monospace; font-weight:500; color:var(--muted);
+            padding:10px 14px; border-bottom:1px solid var(--line)}
+  .panel .body{padding:12px 14px}
+  .ev{border-left:4px solid var(--danger); background:var(--paper); padding:8px 10px; margin-bottom:8px; font-size:.85rem}
+  .ev .tag{font-family:'IBM Plex Mono',monospace; font-size:.66rem; letter-spacing:.08em; color:var(--danger)}
+  .opt{border:1px solid var(--line); padding:10px 12px; margin-bottom:10px}
+  .opt b{font-family:'Barlow Semi Condensed',sans-serif}
+  .opt .warn{font-size:.78rem; color:var(--muted); margin:4px 0}
+  .opt button{margin-top:6px; padding:6px 14px; font-size:.85rem}
+  #agentlog{font-family:'IBM Plex Mono',monospace; font-size:.75rem; white-space:pre-wrap;
+            max-height:300px; overflow-y:auto; color:var(--ink)}
+  .quiet{color:var(--muted); font-size:.85rem}
+
+  /* legend + modal */
+  .legend{display:flex; gap:10px; flex-wrap:wrap; font-size:.7rem; padding:0 22px 4px; color:var(--muted)}
+  .legend span{display:inline-flex; align-items:center; gap:5px}
+  .sw{width:14px; height:10px; border:1px solid rgba(0,0,0,.3); display:inline-block}
+  #modal{position:fixed; inset:0; background:rgba(20,22,26,.55); display:none;
+         align-items:center; justify-content:center; padding:20px; z-index:10}
+  #modal .sheet{background:var(--card); max-width:720px; width:100%; max-height:85vh;
+                overflow:auto; padding:20px; border:2px solid var(--ink)}
+  #modal pre{font-family:'IBM Plex Mono',monospace; font-size:.72rem; overflow-x:auto}
+  #spin{display:none; font-family:'IBM Plex Mono',monospace; font-size:.75rem; color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>CallTime</h1>
+  <span class="sub" id="prod-title">…</span>
+  <span class="sub" id="prod-days"></span>
+  <span class="spacer"></span>
+  <span id="spin">agents working…</span>
+  <button id="scan">Scan next 3 days</button>
+</header>
+
+<div class="legend">
+  <span><span class="sw" style="background:var(--day-ext)"></span>DAY EXT</span>
+  <span><span class="sw" style="background:var(--day-int)"></span>DAY INT</span>
+  <span><span class="sw" style="background:var(--night-int)"></span>NIGHT INT</span>
+  <span><span class="sw" style="background:var(--night-ext)"></span>NIGHT EXT</span>
+  <span style="margin-left:8px">· click a day header for its call sheet</span>
+</div>
+
+<main>
+  <section id="board" aria-label="Stripboard"></section>
+
+  <aside>
+    <div class="panel">
+      <h2>Disruptions</h2>
+      <div class="body" id="disruptions"><span class="quiet">No disruptions recorded. Run a scan.</span></div>
+    </div>
+    <div class="panel">
+      <h2>Replan options</h2>
+      <div class="body" id="options"><span class="quiet">Options appear when a day breaks.</span></div>
+    </div>
+    <div class="panel">
+      <h2>Agent report</h2>
+      <div class="body"><div id="agentlog" class="quiet">Idle.</div></div>
+    </div>
+  </aside>
+</main>
+
+<div id="modal" role="dialog" aria-modal="true"><div class="sheet">
+  <button class="ghost" id="modal-close" style="float:right">Close</button>
+  <pre id="modal-pre"></pre>
+</div></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const stripColor = (s) => s.int_ext === "EXT"
+  ? (s.day_night === "NIGHT" ? "var(--night-ext)" : "var(--day-ext)")
+  : (s.day_night === "NIGHT" ? "var(--night-int)" : "var(--day-int)");
+
+let brokenDays = [];
+
+async function j(url, opts) {
+  const r = await fetch(url, opts);
+  return r.json();
+}
+
+async function loadBoard() {
+  const data = await j("/api/stripboard");
+  $("prod-title").textContent = data.title;
+  $("prod-days").textContent = data.days.length + " SHOOT DAYS";
+  const board = $("board");
+  board.innerHTML = "";
+  for (const day of data.days) {
+    const col = document.createElement("div");
+    col.className = "daycol" + (brokenDays.includes(day.date) ? " broken" : "");
+    const flag = brokenDays.includes(day.date) ? '<div class="flag">⚠ DISRUPTED</div>' : "";
+    col.innerHTML = `
+      <div class="dayhead" data-date="${day.date}">
+        <div class="d">${new Date(day.date + "T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}</div>
+        <div class="meta">CALL ${day.general_call} · ~${day.est_hours}h</div>${flag}
+      </div>
+      <div class="strips">${day.scenes.map(s => `
+        <div class="strip" style="background:${stripColor(s)}">
+          <span class="sc">${s.id}</span> ${s.slug}<br>
+          <span class="cast">${s.location} · ${s.cast.join(", ")}</span>
+        </div>`).join("")}
+      </div>`;
+    col.querySelector(".dayhead").addEventListener("click", () => openCallsheet(day.date));
+    board.appendChild(col);
+  }
+}
+
+async function loadDisruptions() {
+  const data = await j("/api/disruptions");
+  brokenDays = data.days_broken || [];
+  const el = $("disruptions");
+  if (!data.disruptions.length) {
+    el.innerHTML = '<span class="quiet">No disruptions recorded. Run a scan.</span>';
+  } else {
+    el.innerHTML = data.disruptions.map(d => `
+      <div class="ev"><span class="tag">${d.type} · ${d.date} · ${d.source}</span><br>${d.detail}</div>`).join("");
+  }
+  if (brokenDays.length) await loadOptions(); else $("options").innerHTML =
+    '<span class="quiet">Options appear when a day breaks.</span>';
+}
+
+async function loadOptions() {
+  const data = await j("/api/replan-options");
+  const el = $("options");
+  if (!data.options.length) { el.innerHTML = '<span class="quiet">No valid replans found.</span>'; return; }
+  el.innerHTML = "";
+  for (const o of data.options) {
+    const div = document.createElement("div");
+    div.className = "opt";
+    div.innerHTML = `<b>${o.option_id}. ${o.label}</b>
+      ${o.warnings.map(w => `<div class="warn">⚠ ${w}</div>`).join("")}
+      <div class="warn">Days changed: ${o.days_changed.join(", ")}</div>`;
+    const btn = document.createElement("button");
+    btn.textContent = "Apply this replan";
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      const res = await j("/api/apply/" + o.option_id, {method:"POST"});
+      $("agentlog").textContent = "REPLAN APPLIED.\n\n" + (res.change_notices || []).join("\n\n");
+      await refresh();
+    });
+    div.appendChild(btn);
+    el.appendChild(div);
+  }
+}
+
+async function openCallsheet(date) {
+  const data = await j("/api/callsheet/" + date);
+  $("modal-pre").textContent = data.callsheet || data.error;
+  $("modal").style.display = "flex";
+}
+
+$("modal-close").addEventListener("click", () => $("modal").style.display = "none");
+$("modal").addEventListener("click", (e) => { if (e.target.id === "modal") $("modal").style.display = "none"; });
+
+$("scan").addEventListener("click", async () => {
+  $("scan").disabled = true; $("spin").style.display = "inline";
+  $("agentlog").textContent = "Disruption Scout running — live web checks via Parallel…";
+  try {
+    const data = await j("/api/scan", {method:"POST"});
+    $("agentlog").textContent = data.agent || "(no report)";
+    await refresh();
+  } catch (e) {
+    $("agentlog").textContent = "Scan failed: " + e;
+  } finally {
+    $("scan").disabled = false; $("spin").style.display = "none";
+  }
+});
+
+async function refresh() { await loadDisruptions(); await loadBoard(); }
+refresh();
+</script>
+</body>
+</html>
