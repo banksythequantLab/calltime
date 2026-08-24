@@ -1,0 +1,7 @@
+google-adk>=1.6.0
+google-genai>=1.16.0
+parallel-web>=0.1.0
+fastapi>=0.115.0
+uvicorn>=0.34.0
+aiosqlite>=0.20.0
+pytest>=8.0.0

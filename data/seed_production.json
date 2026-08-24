@@ -1,0 +1,53 @@
+{
+  "title": "Harbor Run",
+  "note": "Fictional production created for the Agentic Cinema hackathon demo. All names, locations, and cast are invented.",
+  "company_move_hours": 1.0,
+  "locations": [
+    {"id": "L1", "name": "Harbor Dock", "address": "Pier 9, New Bedford, MA", "available_from": "2026-09-01", "available_to": "2026-09-18", "weather_exposed": true},
+    {"id": "L2", "name": "Cannery Interior (Stage B)", "address": "14 Mill St, New Bedford, MA", "available_from": "2026-09-01", "available_to": "2026-09-18", "weather_exposed": false},
+    {"id": "L3", "name": "Rowhouse", "address": "77 Union St, New Bedford, MA", "available_from": "2026-09-03", "available_to": "2026-09-12", "weather_exposed": true},
+    {"id": "L4", "name": "Ferry Terminal", "address": "State Pier, New Bedford, MA", "available_from": "2026-09-08", "available_to": "2026-09-16", "weather_exposed": true}
+  ],
+  "cast": [
+    {"id": "1", "name": "Mara Quinn", "role": "DELIA", "unavailable": ["2026-09-11"]},
+    {"id": "2", "name": "Theo Ashe", "role": "COLE", "unavailable": []},
+    {"id": "3", "name": "Priya Naran", "role": "HARBORMASTER VEGA", "unavailable": ["2026-09-04"]},
+    {"id": "4", "name": "Sam Okafor", "role": "LEN", "unavailable": []},
+    {"id": "5", "name": "June Petit", "role": "TESSA", "unavailable": []}
+  ],
+  "crew": [
+    {"id": "C1", "name": "R. Alvarez", "department": "AD"},
+    {"id": "C2", "name": "K. Doyle", "department": "Camera"},
+    {"id": "C3", "name": "M. Sato", "department": "Grip & Electric"},
+    {"id": "C4", "name": "F. Bianchi", "department": "Sound"},
+    {"id": "C5", "name": "L. Ortiz", "department": "Art"},
+    {"id": "C6", "name": "H. Weber", "department": "Wardrobe"},
+    {"id": "C7", "name": "T. Ngo", "department": "HMU"},
+    {"id": "C8", "name": "J. Carver", "department": "Transport"},
+    {"id": "C9", "name": "A. Reyes", "department": "Production Office"},
+    {"id": "C10", "name": "D. Kim", "department": "Locations"}
+  ],
+  "scenes": [
+    {"id": "4",  "slug": "EXT. HARBOR DOCK - DAY",        "int_ext": "EXT", "day_night": "DAY", "location_id": "L1", "cast_ids": ["1", "2"],      "pages_eighths": 14, "est_hours": 4.5},
+    {"id": "5",  "slug": "EXT. HARBOR DOCK - DAY",        "int_ext": "EXT", "day_night": "DAY", "location_id": "L1", "cast_ids": ["1", "2", "3"], "pages_eighths": 10, "est_hours": 3.5},
+    {"id": "12", "slug": "EXT. HARBOR DOCK - DUSK",       "int_ext": "EXT", "day_night": "DAY", "location_id": "L1", "cast_ids": ["2", "3"],      "pages_eighths": 8,  "est_hours": 3.0},
+    {"id": "7",  "slug": "INT. CANNERY FLOOR - DAY",      "int_ext": "INT", "day_night": "DAY", "location_id": "L2", "cast_ids": ["1", "4"],      "pages_eighths": 18, "est_hours": 5.0},
+    {"id": "8",  "slug": "INT. CANNERY OFFICE - DAY",     "int_ext": "INT", "day_night": "DAY", "location_id": "L2", "cast_ids": ["1", "4", "5"], "pages_eighths": 12, "est_hours": 4.0},
+    {"id": "9",  "slug": "INT. CANNERY FLOOR - NIGHT",    "int_ext": "INT", "day_night": "NIGHT", "location_id": "L2", "cast_ids": ["2", "4"],    "pages_eighths": 9,  "est_hours": 3.5},
+    {"id": "15", "slug": "INT. ROWHOUSE KITCHEN - DAY",   "int_ext": "INT", "day_night": "DAY", "location_id": "L3", "cast_ids": ["1", "5"],      "pages_eighths": 16, "est_hours": 4.5},
+    {"id": "16", "slug": "EXT. ROWHOUSE STOOP - DAY",     "int_ext": "EXT", "day_night": "DAY", "location_id": "L3", "cast_ids": ["1", "5"],      "pages_eighths": 6,  "est_hours": 2.5},
+    {"id": "17", "slug": "INT. ROWHOUSE BEDROOM - NIGHT", "int_ext": "INT", "day_night": "NIGHT", "location_id": "L3", "cast_ids": ["1"],         "pages_eighths": 7,  "est_hours": 3.0},
+    {"id": "22", "slug": "EXT. FERRY TERMINAL - DAY",     "int_ext": "EXT", "day_night": "DAY", "location_id": "L4", "cast_ids": ["1", "2", "3"], "pages_eighths": 15, "est_hours": 5.0},
+    {"id": "23", "slug": "EXT. FERRY TERMINAL - DAY",     "int_ext": "EXT", "day_night": "DAY", "location_id": "L4", "cast_ids": ["2", "3", "4"], "pages_eighths": 9,  "est_hours": 3.0},
+    {"id": "24", "slug": "INT. FERRY CABIN - DAY",        "int_ext": "INT", "day_night": "DAY", "location_id": "L4", "cast_ids": ["1", "2"],      "pages_eighths": 8,  "est_hours": 3.0}
+  ],
+  "days": [
+    {"date": "2026-09-07", "scenes": ["7", "8"],   "general_call": "07:00"},
+    {"date": "2026-09-08", "scenes": ["4", "5"],   "general_call": "07:00"},
+    {"date": "2026-09-09", "scenes": ["12", "9"],  "general_call": "10:00"},
+    {"date": "2026-09-10", "scenes": ["15", "16"], "general_call": "07:00"},
+    {"date": "2026-09-12", "scenes": ["17"],       "general_call": "12:00"},
+    {"date": "2026-09-14", "scenes": ["22", "23"], "general_call": "07:00"},
+    {"date": "2026-09-15", "scenes": ["24"],       "general_call": "08:00"}
+  ]
+}
