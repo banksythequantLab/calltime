@@ -23,7 +23,7 @@ from calltime_tools.parallel_search import (
 
 from . import tools
 
-GEMINI_MODEL = os.environ.get("CALLTIME_GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = os.environ.get("CALLTIME_GEMINI_MODEL", "gemini-3.6-flash")
 
 
 disruption_scout = LlmAgent(

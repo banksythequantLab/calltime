@@ -39,7 +39,11 @@ def _run_search(query: str) -> list[dict[str, Any]]:
             "title": "Offline fixture result",
             "excerpts": [f"[offline] canned result for: {query}"],
         }]
-    result = _get_client().search(query=query, max_chars_total=6000)
+    result = _get_client().search(
+        search_queries=[query],
+        objective=query,
+        max_chars_total=6000,
+    )
     out: list[dict[str, Any]] = []
     for r in result.results:
         out.append({
