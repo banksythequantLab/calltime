@@ -3,5 +3,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 sessions.db
+data/state.json
 .venv/
 venv/

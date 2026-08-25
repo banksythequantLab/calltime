@@ -45,6 +45,7 @@ def test_callsheet_404(client):
 
 
 def test_manual_report_and_replan_flow(client):
+    client.post("/api/reset")
     r = client.post("/api/report", json={
         "disruption_type": "WEATHER",
         "on_date": "2026-09-08",
@@ -59,6 +60,29 @@ def test_manual_report_and_replan_flow(client):
 
     applied = client.post(f"/api/apply/{opts[0]['option_id']}").json()
     assert applied["applied"] is True and applied["hard_violations"] == []
+
+
+def test_state_persists_and_resets(client):
+    import importlib
+
+    from calltime_agent import tools
+
+    client.post("/api/reset")
+    client.post("/api/report", json={
+        "disruption_type": "CAST", "on_date": "2026-09-10",
+        "detail": "Sick call", "cast_id": "1",
+    })
+    assert tools._STATE_PATH.exists()
+
+    # Simulate a process restart: reload the module, state must survive
+    importlib.reload(tools)
+    listed = tools.list_disruptions()
+    assert listed["disruptions"] and listed["disruptions"][0]["detail"] == "Sick call"
+
+    r = client.post("/api/reset")
+    assert r.json()["reset"] is True
+    assert not tools._STATE_PATH.exists()
+    assert client.get("/api/disruptions").json()["disruptions"] == []
 
 
 def test_bad_report_rejected(client):

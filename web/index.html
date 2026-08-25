@@ -59,7 +59,7 @@
   .opt .warn{font-size:.78rem; color:var(--muted); margin:4px 0}
   .opt button{margin-top:6px; padding:6px 14px; font-size:.85rem}
   #agentlog{font-family:'IBM Plex Mono',monospace; font-size:.75rem; white-space:pre-wrap;
-            max-height:#00px; overflow-y:auto; color:var(--ink)}
+            max-height:300px; overflow-y:auto; color:var(--ink)}
   .quiet{color:var(--muted); font-size:.85rem}
 
   /* legend + modal */
@@ -81,6 +81,7 @@
   <span class="sub" id="prod-days"></span>
   <span class="spacer"></span>
   <span id="spin">agents working…</span>
+  <button id="reset" class="ghost" title="Restore the seed schedule and clear disruptions">Reset demo</button>
   <button id="scan">Scan next 3 days</button>
 </header>
 
@@ -249,6 +250,12 @@ $("report-form").addEventListener("submit", async (e) => {
     ? "Report failed: " + res.error
     : "Recorded: " + res.recorded + "\nDays now broken: " + (res.days_now_broken.join(", ") || "none");
   if (!res.error) { e.target.reset(); await refresh(); }
+});
+
+$("reset").addEventListener("click", async () => {
+  await j("/api/reset", {method:"POST"});
+  $("agentlog").textContent = "Demo state reset — seed schedule restored.";
+  await refresh();
 });
 
 async function refresh() { await loadDisruptions(); await loadBoard(); }

@@ -102,6 +102,12 @@ async def api_report(body: DisruptionBody):
         return JSONResponse({"error": str(e)}, status_code=400)
 
 
+@app.post("/api/reset")
+async def api_reset():
+    """Reset demo state: seed schedule restored, disruptions cleared."""
+    return tools.reset_state()
+
+
 @app.get("/api/replan-options")
 async def api_replan_options():
     return tools.get_replan_options()

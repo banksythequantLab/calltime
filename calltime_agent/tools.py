@@ -8,17 +8,83 @@ Firestore so concurrent sessions don't share a stripboard.
 
 from __future__ import annotations
 
-from datetime import date
+import json
+from datetime import date, time
+from pathlib import Path
 
 from calltime_core import store
 from calltime_core.callsheet import render_callsheet, render_change_notice
 from calltime_core.constraints import validate
-from calltime_core.models import DisruptionEvent, DisruptionType
+from calltime_core.models import DisruptionEvent, DisruptionType, ShootDay
 from calltime_core.replanner import find_disrupted_days, propose_replans
+
+_STATE_PATH = Path(__file__).resolve().parent.parent / "data" / "state.json"
 
 _production = store.load_production()
 _disruptions: list[DisruptionEvent] = []
 _pending_options: dict[int, list[dict]] = {}
+
+
+def _save_state() -> None:
+    """Persist working schedule + disruptions so a restart loses nothing."""
+    _STATE_PATH.write_text(json.dumps({
+        "days": [
+            {
+                "date": d.date.isoformat(),
+                "scenes": list(d.scene_ids),
+                "general_call": d.general_call.strftime("%H:%M"),
+            }
+            for d in _production.days
+        ],
+        "disruptions": [
+            {
+                "type": e.type.value,
+                "on_date": e.on_date.isoformat(),
+                "detail": e.detail,
+                "location_id": e.location_id,
+                "cast_id": e.cast_id,
+                "source": e.source,
+            }
+            for e in _disruptions
+        ],
+    }, indent=2))
+
+
+def _load_state() -> None:
+    if not _STATE_PATH.exists():
+        return
+    raw = json.loads(_STATE_PATH.read_text())
+    _production.days = [
+        ShootDay(
+            date=date.fromisoformat(d["date"]),
+            scene_ids=list(d["scenes"]),
+            general_call=time(*map(int, d["general_call"].split(":"))),
+        )
+        for d in raw.get("days", [])
+    ]
+    _disruptions.clear()
+    for e in raw.get("disruptions", []):
+        _disruptions.append(DisruptionEvent(
+            type=DisruptionType(e["type"]),
+            on_date=date.fromisoformat(e["on_date"]),
+            detail=e["detail"],
+            location_id=e.get("location_id"),
+            cast_id=e.get("cast_id"),
+            source=e.get("source", "manual"),
+        ))
+
+
+def reset_state() -> dict:
+    """Reset to the seed production: fresh schedule, no disruptions."""
+    global _production
+    _STATE_PATH.unlink(missing_ok=True)
+    _production = store.load_production()
+    _disruptions.clear()
+    _pending_options.clear()
+    return {"reset": True, "days": len(_production.days)}
+
+
+_load_state()
 
 
 def get_stripboard() -> dict:
@@ -79,6 +145,7 @@ def report_disruption(
         source=source,
     )
     _disruptions.append(ev)
+    _save_state()
     broken = find_disrupted_days(_production, _disruptions)
     return {"recorded": detail, "days_now_broken": broken}
 
@@ -142,6 +209,7 @@ def apply_replan(option_id: int) -> dict:
         return {"error": f"No pending option {option_id}; call get_replan_options first."}
     old_days = {d.date.isoformat(): d.copy() for d in _production.days}
     store.apply_plan(_production, plan)
+    _save_state()
     report = validate(_production, _production.days, _disruptions)
     notices = []
     for sd in _production.days:
