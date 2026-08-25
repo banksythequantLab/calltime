@@ -47,6 +47,14 @@ class ChatBody(BaseModel):
     message: str
 
 
+class DisruptionBody(BaseModel):
+    disruption_type: str
+    on_date: str
+    detail: str
+    location_id: str = ""
+    cast_id: str = ""
+
+
 @app.get("/healthz")
 async def healthz():
     return {"ok": True, "service": "calltime"}
@@ -76,6 +84,22 @@ async def api_scan():
         "disruptions and summarize what you found and which days are broken."
     )
     return {"agent": text, "disruptions": tools.list_disruptions()}
+
+
+@app.post("/api/report")
+async def api_report(body: DisruptionBody):
+    """Manually report a disruption (sick call, location cancellation, ...)."""
+    try:
+        return tools.report_disruption(
+            body.disruption_type,
+            body.on_date,
+            body.detail,
+            location_id=body.location_id,
+            cast_id=body.cast_id,
+            source="manual",
+        )
+    except (KeyError, ValueError) as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
 
 
 @app.get("/api/replan-options")

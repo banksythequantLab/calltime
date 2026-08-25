@@ -59,7 +59,7 @@
   .opt .warn{font-size:.78rem; color:var(--muted); margin:4px 0}
   .opt button{margin-top:6px; padding:6px 14px; font-size:.85rem}
   #agentlog{font-family:'IBM Plex Mono',monospace; font-size:.75rem; white-space:pre-wrap;
-            max-height:300px; overflow-y:auto; color:var(--ink)}
+            max-height:#00px; overflow-y:auto; color:var(--ink)}
   .quiet{color:var(--muted); font-size:.85rem}
 
   /* legend + modal */
@@ -99,6 +99,23 @@
     <div class="panel">
       <h2>Disruptions</h2>
       <div class="body" id="disruptions"><span class="quiet">No disruptions recorded. Run a scan.</span></div>
+    </div>
+    <div class="panel">
+      <h2>Report a disruption</h2>
+      <div class="body">
+        <form id="report-form" style="display:flex; flex-direction:column; gap:8px">
+          <select id="rf-type" class="mono" style="padding:6px">
+            <option value="WEATHER">WEATHER</option>
+            <option value="CAST">CAST</option>
+            <option value="LOCATION">LOCATION</option>
+          </select>
+          <input id="rf-date" type="date" class="mono" style="padding:6px" required>
+          <input id="rf-ref" class="mono" style="padding:6px"
+                 placeholder="location_id (L1) or cast_id (1)">
+          <input id="rf-detail" style="padding:6px" placeholder="What happened?" required>
+          <button type="submit" class="ghost">Record disruption</button>
+        </form>
+      </div>
     </div>
     <div class="panel">
       <h2>Replan options</h2>
@@ -214,6 +231,24 @@ $("scan").addEventListener("click", async () => {
   } finally {
     $("scan").disabled = false; $("spin").style.display = "none";
   }
+});
+
+$("report-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const type = $("rf-type").value, ref = $("rf-ref").value.trim();
+  const body = {
+    disruption_type: type,
+    on_date: $("rf-date").value,
+    detail: $("rf-detail").value.trim(),
+    location_id: type === "CAST" ? "" : ref,
+    cast_id: type === "CAST" ? ref : "",
+  };
+  const res = await j("/api/report", {method:"POST",
+    headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+  $("agentlog").textContent = res.error
+    ? "Report failed: " + res.error
+    : "Recorded: " + res.recorded + "\nDays now broken: " + (res.days_now_broken.join(", ") || "none");
+  if (!res.error) { e.target.reset(); await refresh(); }
 });
 
 async function refresh() { await loadDisruptions(); await loadBoard(); }

@@ -42,3 +42,27 @@ def test_callsheet_roundtrip(client):
 def test_callsheet_404(client):
     r = client.get("/api/callsheet/2030-01-01")
     assert r.status_code == 404
+
+
+def test_manual_report_and_replan_flow(client):
+    r = client.post("/api/report", json={
+        "disruption_type": "WEATHER",
+        "on_date": "2026-09-08",
+        "detail": "Test storm at Pier 9",
+        "location_id": "L1",
+    })
+    assert r.status_code == 200
+    assert r.json()["days_now_broken"] == ["2026-09-08"]
+
+    opts = client.get("/api/replan-options").json()["options"]
+    assert opts and "Swap" in opts[0]["label"]
+
+    applied = client.post(f"/api/apply/{opts[0]['option_id']}").json()
+    assert applied["applied"] is True and applied["hard_violations"] == []
+
+
+def test_bad_report_rejected(client):
+    r = client.post("/api/report", json={
+        "disruption_type": "NONSENSE", "on_date": "2026-09-08", "detail": "x",
+    })
+    assert r.status_code == 400
