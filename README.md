@@ -84,7 +84,7 @@ python main.py              # http://localhost:8080
 |---|---|
 | `GOOGLE_API_KEY` | Gemini (or use Vertex AI auth) |
 | `PARALLEL_API_KEY` | Parallel Search API |
-| `CALLTIME_GEMINI_MODEL` | Optional; defaults to `gemini-2.5-flash` |
+| `CALLTIME_GEMINI_MODEL` | Optional; defaults to `gemini-3.6-flash` |
 | `CALLTIME_OFFLINE` | `1` = canned search results for tests/rehearsal |
 
 ## Demo scenario
@@ -94,11 +94,34 @@ exterior day, records a WEATHER disruption, the optimizer offers three validated
 options (best: swap the dock day with the Sep 7 stage interior day), the AD approves,
 call sheets regenerate, and per-department change notices are drafted for review.
 
+## Why this doesn't already exist
+
+Today's tools plan the schedule; none re-plan it when the world changes.
+Movie Magic Scheduling is manual stripboard work. StudioBinder, Yamdu, and
+SetHero digitized the stripboard and call sheet — SetHero-class tools will
+*display* a weather forecast on the call sheet, but nothing acts on it. The
+newest AI schedulers (Cinetech, CinePlan, Filmustage) generate a *baseline*
+schedule from the script in pre-production. CallTime covers the other, more
+expensive half of the problem: sensing live disruptions during production,
+producing constraint-validated replans, and cascading the approved change
+into call sheets and crew comms. Existing tools plan; CallTime re-plans.
+
 ## Roadmap (contest window)
 
+- [x] Stripboard dashboard UI (`web/index.html` served at `/`)
 - [ ] Session-scoped state (Firestore) instead of module-level demo state
-- [ ] Stripboard dashboard UI (replaces ADK dev UI)
 - [ ] Deploy to Cloud Run + demo video
+
+## Deploy (Cloud Run)
+
+One command once billing is active on project `calltime-hack-2026`:
+
+```bash
+gcloud run deploy calltime --source . --project calltime-hack-2026 \
+  --region us-east1 --allow-unauthenticated \
+  --set-env-vars CALLTIME_GEMINI_MODEL=gemini-3.6-flash \
+  --set-secrets GOOGLE_API_KEY=google-api-key:latest,PARALLEL_API_KEY=parallel-api-key:latest
+```
 
 ## License
 
